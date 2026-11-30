@@ -1,7 +1,9 @@
 
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import { assets } from '../assets/assets'
+import TypeWriter from './TypeWriter'
 
 const OurStory = () => {
   const [email, setEmail] = useState('')
@@ -12,7 +14,13 @@ const OurStory = () => {
   }
 
   return (
-    <section className='relative overflow-hidden mt-8 md:mt-10 rounded-3xl bg-linear-to-r from-peach to-[#fbe3d8]'>
+    <motion.section
+      initial={{ opacity: 0, y: 90 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+      className='relative overflow-hidden mt-8 md:mt-10 rounded-3xl bg-linear-to-r from-peach to-[#fbe3d8]'
+    >
 
       <div className='grid md:grid-cols-[34%_66%] min-h-[560px]'>
 
@@ -45,9 +53,11 @@ const OurStory = () => {
               Born from love, made for little ones.
             </p>
 
-            <p className='text-xs md:text-sm text-gray-600 mt-2'>
-              The initial idea for Wones was sparked in 2022 when I was pregnant with my first child, Fay. In trying to prepare for my daughter’s nursery, I dreamed up products that I myself wanted, particularly in gender neutral designs and styles, bright colors and inspired by a minimalistic approach. Fay was soon born, and I continued to build on my ideas slowly whilst adjusting to life as a new mother.
-            </p>
+            <TypeWriter
+              delay={600}
+              text="The initial idea for Wones was sparked in 2022 when I was pregnant with my first child, Fay. In trying to prepare for my daughter’s nursery, I dreamed up products that I myself wanted, particularly in gender neutral designs and styles, bright colors and inspired by a minimalistic approach. Fay was soon born, and I continued to build on my ideas slowly whilst adjusting to life as a new mother."
+              className='text-xs md:text-sm text-gray-600 mt-2'
+            />
 
             <Link
               to='/about'
@@ -99,7 +109,7 @@ const OurStory = () => {
           </div>
         </div>
       </div>
-    </section>
+    </motion.section>
   )
 }
 

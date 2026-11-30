@@ -1,6 +1,16 @@
 import { Link } from "react-router-dom";
 import PageHero from "../components/PageHero";
+import { motion } from "framer-motion";
 import { assets, promises } from "../assets/assets";
+import TypeWriter, { typeDuration } from "../components/TypeWriter";
+
+const paragraphs = [
+  "Wones started in 2022 during my pregnancy with my first child, Fay. What began as a personal journey quickly grew into a mission — to create safe, beautiful and practical baby products that parents can trust and children will love.",
+  "Wones is committed to providing **100% food-grade silicone**, non-toxic and free of phthalates, BPA, lead, and cadmium baby products.",
+  "Designed with convenience and sustainability in mind, every product is dishwasher and microwave-safe, easy to wipe clean after messy meals, and durable enough to survive being knocked over, thrown, or dropped. All our products are long-lasting and eco-friendly, so you can be confident that your family has only the best.",
+  "Wones truly understands a mother's love, and we take all appropriate actions to measure up to that special love.",
+  "Thank you for choosing this brand and including us on your little one's journey. Your friend in the school of Motherhood,",
+];
 
 const About = () => {
   return (
@@ -16,16 +26,28 @@ const About = () => {
       {/* Our Beginning */}
       <section className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10 items-center">
         {/* Left: Image */}
-        <div className="relative">
+        <motion.div
+          className="relative"
+          initial={{ opacity: 0, y: 90 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+        >
           <img
             src={assets.moments.highchair}
             alt="Baby in a high chair holding a Wones bottle"
             className="w-full h-72 md:h-[380px] object-cover object-[50%_30%] rounded-3xl"
           />
-        </div>
+        </motion.div>
 
         {/* Right: Content */}
-        <div className="py-2">
+        <motion.div
+          className="py-2"
+          initial={{ opacity: 0, y: 90 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.9, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+        >
           <span className="text-xs font-semibold uppercase tracking-[3px] text-plum/70">
             Our Story
           </span>
@@ -37,43 +59,20 @@ const About = () => {
           <div className="w-12 h-1 bg-[#FF7A94] rounded-full mt-2 mb-4"></div>
 
           <div className="space-y-3 text-sm md:text-[14px] leading-relaxed text-gray-600">
-            <p>
-              Wones started in 2022 during my pregnancy with my first
-              child, Fay. What began as a personal journey quickly grew into a
-              mission — to create safe, beautiful and practical baby products
-              that parents can trust and children will love.
-            </p>
-
-            <p>
-              Wones is committed to providing{" "}
-              <b>100% food-grade silicone</b>, non-toxic and free of phthalates,
-              BPA, lead, and cadmium baby products.
-            </p>
-
-            <p>
-              Designed with convenience and sustainability in mind, every
-              product is dishwasher and microwave-safe, easy to wipe clean after
-              messy meals, and durable enough to survive being knocked over,
-              thrown, or dropped. All our products are long-lasting and
-              eco-friendly, so you can be confident that your family has only
-              the best.
-            </p>
-
-            <p>
-              Wones truly understands a mother's love, and we take all
-              appropriate actions to measure up to that special love.
-            </p>
-
-            <p>
-              Thank you for choosing this brand and including us on your little
-              one's journey. Your friend in the school of Motherhood,
-            </p>
+            {paragraphs.map((text, i) => (
+              <TypeWriter
+                key={i}
+                text={text}
+                maxDuration={3500}
+                delay={900 + paragraphs.slice(0, i).reduce((sum, t) => sum + typeDuration(t, 3500), 0)}
+              />
+            ))}
           </div>
 
           <p className="mt-4 font-baloo font-bold text-plum text-base">
             'Wonu ❤️
           </p>
-        </div>
+        </motion.div>
       </section>
 
       {/* Our Promise */}

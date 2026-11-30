@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { assets, navLinks } from '../assets/assets'
 import { useCart } from '../context/CartContext'
@@ -12,6 +12,13 @@ const socials = [
 
 const Navbar = () => {
   const [open, setOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 10)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
   const { count } = useCart()
   const { count: wishCount } = useWishlist()
 
@@ -19,7 +26,7 @@ const Navbar = () => {
     `transition-colors hover:text-primary ${isActive ? 'text-primary border-b-2 border-primary pb-1' : 'text-gray-700'}`
 
   return (
-    <nav className='sticky top-0 z-50 bg-white/95 backdrop-blur flex items-center justify-between px-4 md:px-8 lg:px-16 xl:px-24 py-2'>
+    <nav className={`sticky top-0 z-50 bg-white/95 backdrop-blur transition-shadow duration-300 ${scrolled ? 'shadow-[0px_4px_14px_rgba(0,0,0,0.08)]' : ''} flex items-center justify-between px-4 md:px-8 lg:px-16 xl:px-24 py-2`}>
       {/* Logo */}
       <Link to='/'>
         <img src={assets.logo} alt='Wones' className='h-7 md:h-9 w-auto' />

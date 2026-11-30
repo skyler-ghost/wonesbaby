@@ -8,6 +8,10 @@ import { StoreProvider } from './context/StoreContext.jsx'
 import { CartProvider } from './context/CartContext.jsx'
 import { WishlistProvider } from './context/WishlistContext.jsx'
 import 'leaflet/dist/leaflet.css';
+import AOS from 'aos'
+import 'aos/dist/aos.css'
+
+AOS.init({ duration: 800, easing: 'ease-out-cubic', once: true, offset: 60 })
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

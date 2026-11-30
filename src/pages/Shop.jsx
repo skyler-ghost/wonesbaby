@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import PageHero from '../components/PageHero'
 import ProductCard from '../components/ProductCard'
+import Reveal from '../components/Reveal'
 import ContactBanner from '../components/ContactBanner'
 import { assets, categories as defaultCategories} from '../assets/assets'
 import { useApi } from '../lib/useApi'
@@ -161,7 +162,7 @@ const Shop = () => {
           )}
 
           <div className={list ? 'grid grid-cols-1 sm:grid-cols-2 gap-4' : 'grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4'}>
-            {visible.map((p) => <ProductCard key={p._id} product={p} />)}
+            {visible.map((p, i) => <Reveal key={p._id} direction='up' delay={(i % 4) * 80}><ProductCard product={p} /></Reveal>)}
           </div>
 
           {/* Pagination */}

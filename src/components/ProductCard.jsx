@@ -14,13 +14,13 @@ const ProductCard = ({ product, className = '' }) => {
   const soldOut = product.stock <= 0
 
   return (
-    <div className={`relative rounded-2xl bg-white overflow-hidden shadow-[0px_4px_12px_rgba(0,0,0,0.06)] ${className}`}>
+    <div className={`relative rounded-2xl bg-white overflow-hidden shadow-[0px_4px_12px_rgba(0,0,0,0.06)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0px_10px_24px_rgba(0,0,0,0.12)] group ${className}`}>
       <Link to={`/product/${product._id}`}>
         <img
           src={imageUrl(product.images?.[0])}
           alt={product.name}
           loading='lazy'
-          className={`w-full aspect-square object-cover bg-peach/30 ${soldOut ? 'opacity-60' : ''}`}
+          className={`w-full aspect-square object-cover bg-peach/30 transition-transform duration-500 group-hover:scale-105 ${soldOut ? 'opacity-60' : ''}`}
         />
       </Link>
       <button onClick={() => toggle(product._id)} aria-label={wished ? 'Remove from wishlist' : 'Add to wishlist'} aria-pressed={wished} className='absolute top-2 left-2 w-8 h-8 rounded-full bg-white/90 shadow text-primary cursor-pointer'>

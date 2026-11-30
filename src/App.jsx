@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import AOS from 'aos'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import TopBar from './components/TopBar'
 import Navbar from './components/Navbar'
@@ -27,7 +28,11 @@ const NotFound = () => (
 
 const App = () => {
   const { pathname } = useLocation()
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    const t = setTimeout(() => AOS.refreshHard(), 150) // re-measure once the new page has rendered
+    return () => clearTimeout(t)
+  }, [pathname])
 
   if (pathname.startsWith('/admin')) {
     return (
@@ -42,7 +47,7 @@ const App = () => {
     <div className='bg-white text-gray-600 pb-16 md:pb-0'>
       <TopBar />
       <Navbar />
-      <div className='min-h-[70vh]'>
+      <div key={pathname} className='min-h-[70vh] page-in'>
         <Routes>
           <Route path='/' element={<Home />} />
           <Route path='/shop' element={<Shop />} />
