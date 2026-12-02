@@ -21,7 +21,7 @@ const sendViaResend = async (to, subject, text) => {
       Authorization: `Bearer ${env.resendApiKey}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ from: env.smtp.from, to: [to], subject, text }),
+    body: JSON.stringify({ from: env.resendForm.from, to: [to], subject, text }),
   })
   if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`)
 }
