@@ -33,7 +33,8 @@ export const env = {
   cloudinaryUrl: process.env.CLOUDINARY_URL,
   // Unpaid online-payment orders are cancelled (and their stock released) after this many hours
   unpaidOrderHours: Number(process.env.UNPAID_ORDER_HOURS) || 24,
-  // Email (optional: without SMTP, emails are logged to the console)
+  // Email (optional). Priority: Resend (HTTPS API, works on hosts that block SMTP) -> SMTP -> console log
+  resendApiKey: process.env.RESEND_API_KEY,
   smtp: {
     host: process.env.SMTP_HOST,
     port: Number(process.env.SMTP_PORT) || 587,

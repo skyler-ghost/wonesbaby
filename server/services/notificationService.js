@@ -7,20 +7,52 @@ const transporter = env.smtp.host
       port: env.smtp.port,
       secure: env.smtp.port === 465,
       auth: env.smtp.user ? { user: env.smtp.user, pass: env.smtp.pass } : undefined,
+      // Fail fast so the Resend fallback kicks in when the host blocks SMTP
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 10000,
     })
   : null
 
+const sendViaResend = async (to, subject, text) => {
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.resendApiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ from: env.smtp.from, to: [to], subject, text }),
+  })
+  if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`)
+}
+
 // Never throws: a failed email must not break an order.
+// Order: SMTP -> (if it fails) Resend -> (if it fails) log the error.
 const send = async (to, subject, text) => {
-  try {
-    if (!transporter) {
-      console.log(`[email not configured] To: ${to} | ${subject}\n${text}\n`)
-      return
-    }
-    await transporter.sendMail({ from: env.smtp.from, to, subject, text })
-  } catch (err) {
-    console.error(`Email to ${to} failed: ${err.message}`)
+  if (!transporter && !env.resendApiKey) {
+    console.log(`[email not configured] To: ${to} | ${subject}\n${text}\n`)
+    return
   }
+
+  if (transporter) {
+    try {
+      await transporter.sendMail({ from: env.smtp.from, to, subject, text })
+      return
+    } catch (err) {
+      console.error(`SMTP email to ${to} failed: ${err.message}`)
+    }
+  }
+
+  if (env.resendApiKey) {
+    try {
+      await sendViaResend(to, subject, text)
+      return
+    } catch (err) {
+      console.error(`Resend email to ${to} failed: ${err.message}`)
+    }
+  }
+
+  console.error(`Email to ${to} could not be sent: ${subject}`)
 }
 
 const trackUrl = (order) => `${env.clientUrl}/track?order=${encodeURIComponent(order.orderNumber)}`
