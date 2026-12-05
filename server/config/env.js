@@ -33,8 +33,9 @@ export const env = {
   cloudinaryUrl: process.env.CLOUDINARY_URL,
   // Unpaid online-payment orders are cancelled (and their stock released) after this many hours
   unpaidOrderHours: Number(process.env.UNPAID_ORDER_HOURS) || 24,
-  // Email (optional). Priority: Resend (HTTPS API, works on hosts that block SMTP) -> SMTP -> console log
-  resendApiKey: process.env.RESEND_API_KEY,
+  // Email (optional). Priority: SendGrid (HTTPS API, works on hosts that block SMTP) -> SMTP -> console log
+  // EMAIL_FROM must be a verified sender (or domain) in your SendGrid account.
+  sendgridApiKey: process.env.SENDGRID_API_KEY,
   smtp: {
     host: process.env.SMTP_HOST,
     port: Number(process.env.SMTP_PORT) || 587,

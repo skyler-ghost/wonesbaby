@@ -5,6 +5,7 @@ import { api, ApiError } from '../lib/api'
 import Dashboard from '../admin/Dashboard'
 import ProductsAdmin from '../admin/ProductsAdmin'
 import OrdersAdmin from '../admin/OrdersAdmin'
+import MessagesAdmin from '../admin/MessagesAdmin'
 
 const TOKEN_KEY = 'wones-admin-token'
 const readToken = () => {
@@ -15,6 +16,7 @@ const NAV = [
   { key: 'dashboard', name: 'Dashboard', icon: 'fa-house' },
   { key: 'products', name: 'Products', icon: 'fa-box' },
   { key: 'orders', name: 'Orders', icon: 'fa-cart-shopping' },
+  { key: 'messages', name: 'Messages', icon: 'fa-envelope' },
 ]
 
 const Login = ({ onLogin }) => {
@@ -58,6 +60,7 @@ const Admin = () => {
   const [checking, setChecking] = useState(Boolean(readToken()))
   const [tab, setTab] = useState('dashboard')
   const [open, setOpen] = useState(false)
+  const [unread, setUnread] = useState(0)
 
   const logout = useCallback(() => {
     try { localStorage.removeItem(TOKEN_KEY) } catch { /* ignore */ }
@@ -93,6 +96,12 @@ const Admin = () => {
     [token, logout]
   )
 
+  // Unread badge on the Messages tab
+  useEffect(() => {
+    if (!token || !admin) return
+    call('/api/messages/unread-count').then((d) => setUnread(d.unread)).catch(() => {})
+  }, [call, token, admin, tab])
+
   if (checking) return <p className='min-h-screen flex items-center justify-center text-sm text-gray-500'>Loading…</p>
   if (!token || !admin) return <Login onLogin={onLogin} />
 
@@ -108,6 +117,7 @@ const Admin = () => {
         {NAV.map((n) => (
           <button key={n.key} onClick={() => go(n.key)} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold cursor-pointer ${tab === n.key ? 'bg-lilac text-plum' : 'text-gray-700 hover:bg-gray-50'}`}>
             <i className={`fa-solid ${n.icon} w-5 text-center`}></i>{n.name}
+            {n.key === 'messages' && unread > 0 && <span className='ml-auto text-[10px] font-bold bg-primary text-white rounded-full px-1.5 py-0.5'>{unread}</span>}
           </button>
         ))}
       </nav>
@@ -146,6 +156,7 @@ const Admin = () => {
           {tab === 'dashboard' && <Dashboard call={call} admin={admin} go={go} />}
           {tab === 'products' && <ProductsAdmin call={call} />}
           {tab === 'orders' && <OrdersAdmin call={call} />}
+          {tab === 'messages' && <MessagesAdmin call={call} onUnread={setUnread} />}
         </main>
       </div>
     </div>

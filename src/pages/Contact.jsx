@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import PageHero from '../components/PageHero'
 import { assets } from '../assets/assets'
+import { api } from '../lib/api'
 import {
   MapContainer,
   TileLayer,
@@ -96,6 +97,8 @@ const Contact = () => {
     message: '',
   })
   const [sent, setSent] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
   const onChange = (event) => {
     const { name, value } = event.target
@@ -104,21 +107,22 @@ const Contact = () => {
       [name]: value,
     }))
     setSent(false)
+    setError('')
   }
 
-  // Opens the visitor's default email app; this does not send the email automatically.
-  const onSubmit = (event) => {
+  const onSubmit = async (event) => {
     event.preventDefault()
-
-    const subject = encodeURIComponent(
-      form.subject || 'Message from website'
-    )
-    const body = encodeURIComponent(
-      `${form.message}\n\nFrom: ${form.name} (${form.email})`
-    )
-
-    window.location.href = `mailto:${EMAIL}?subject=${subject}&body=${body}`
-    setSent(true)
+    setBusy(true)
+    setError('')
+    try {
+      await api('/api/messages', { method: 'POST', body: form })
+      setForm({ name: '', email: '', subject: '', message: '' })
+      setSent(true)
+    } catch (err) {
+      setError(err.message || 'Could not send your message. Please try again.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -232,17 +236,20 @@ const Contact = () => {
 
           <button
             type="submit"
-            className="mt-4 w-full cursor-pointer rounded-full bg-primary py-3 font-bold text-white transition-all hover:bg-primary-dark"
+            disabled={busy}
+            className="mt-4 w-full cursor-pointer rounded-full bg-primary py-3 font-bold text-white transition-all hover:bg-primary-dark disabled:opacity-60"
           >
             <i className="fa-solid fa-paper-plane mr-2" />
-            Send Message
+            {busy ? 'Sending…' : 'Send Message'}
           </button>
 
           {sent && (
             <p className="mt-3 text-center text-sm font-semibold text-leaf">
-              Your email app should open with your message ready. Please send
-              the email from there.
+              Thank you! Your message has been sent. We'll get back to you shortly.
             </p>
+          )}
+          {error && (
+            <p className="mt-3 text-center text-sm font-semibold text-red-600">{error}</p>
           )}
         </form>
       </div>

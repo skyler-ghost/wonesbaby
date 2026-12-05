@@ -18,6 +18,7 @@ import customerRoutes from './routes/customerRoutes.js'
 import productRoutes from './routes/productRoutes.js'
 import orderRoutes from './routes/orderRoutes.js'
 import paymentRoutes from './routes/paymentRoutes.js'
+import messageRoutes from './routes/messageRoutes.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = express()
@@ -58,6 +59,7 @@ app.use('/api/customers', customerRoutes)
 app.use('/api/products', productRoutes)
 app.use('/api/orders', orderRoutes)
 app.use('/api/payments', paymentRoutes)
+app.use('/api/messages', messageRoutes)
 
 // Serve the built React app (the dist/ folder created by `npm run build`) from this same server.
 // It is served whenever the build exists, so it cannot be silently skipped by a missing NODE_ENV.

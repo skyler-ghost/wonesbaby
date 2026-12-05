@@ -25,12 +25,24 @@ const OrderDetail = ({ order, call, onChanged, onClose }) => {
     } catch (err) {
       setMsg({ text: err.message, bad: true })
     } finally {
-      setBusy(false)
+      setBusy(false) 
     }
   }
 
   const saveStatus = () =>
     run(() => call(`/api/orders/${order._id}/status`, { method: 'PATCH', body: { status, note: note || undefined, trackingNumber: tracking } }), 'Order updated. The customer is emailed when the status changes.')
+  const removeOrder = async () => {
+    if (!window.confirm(`Permanently delete order ${order.orderNumber}? This cannot be undone.`)) return
+    setBusy(true)
+    try {
+      await call(`/api/orders/${order._id}`, { method: 'DELETE' })
+      onChanged()
+      onClose()
+    } catch (err) {
+      setMsg({ text: err.message, bad: true })
+      setBusy(false)
+    }
+  }
   const savePayment = () =>
     run(() => call(`/api/orders/${order._id}/payment`, { method: 'PATCH', body: { status: payment } }), 'Payment status updated.')
 
@@ -86,6 +98,10 @@ const OrderDetail = ({ order, call, onChanged, onClose }) => {
           <button disabled={busy} onClick={saveStatus} className='px-5 py-2 rounded-full bg-primary hover:bg-primary-dark disabled:opacity-60 text-white text-sm font-bold cursor-pointer'>{busy ? 'Saving…' : 'Save'}</button>
           {msg.text && <p className={`text-sm font-semibold ${msg.bad ? 'text-red-600' : 'text-green-700'}`}>{msg.text}</p>}
         </div>
+
+        <button disabled={busy} onClick={removeOrder} className='px-4 py-2 rounded-full border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold disabled:opacity-40 cursor-pointer'>
+          <i className='fa-solid fa-trash mr-1.5'></i>Delete this order
+        </button>
       </div>
     </div>
   )
@@ -97,6 +113,8 @@ const OrdersAdmin = ({ call }) => {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [selected, setSelected] = useState(null)
+  const [checked, setChecked] = useState(() => new Set())
+  const [notice, setNotice] = useState('')
 
   const query = new URLSearchParams({ page, limit: 15, ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)) }).toString()
 
@@ -113,11 +131,56 @@ const OrdersAdmin = ({ call }) => {
     }
   }, [data, selected])
 
+  const pageIds = data ? data.orders.map((o) => o._id) : []
+  const allChecked = pageIds.length > 0 && pageIds.every((id) => checked.has(id))
+  const toggle = (id) => setChecked((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n })
+  const togglePage = () => setChecked((prev) => {
+    const n = new Set(prev)
+    pageIds.forEach((id) => (allChecked ? n.delete(id) : n.add(id)))
+    return n
+  })
+
+  const bulkDelete = async (body, question) => {
+    if (!window.confirm(question)) return
+    try {
+      const r = await call('/api/orders/admin/bulk-delete', { method: 'POST', body })
+      setNotice(`Deleted ${r.deleted} order${r.deleted === 1 ? '' : 's'}.`)
+      setChecked(new Set())
+      setPage(1)
+      load()
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+  const deleteSelected = () =>
+    bulkDelete({ ids: [...checked] }, `Permanently delete ${checked.size} selected order(s)? This cannot be undone.`)
+  const deleteAll = () => {
+    const typed = window.prompt('This permanently deletes EVERY order (all pages). Type DELETE to confirm.')
+    if (typed === null) return
+    if (typed !== 'DELETE') { setError('Nothing deleted: you did not type DELETE.'); return }
+    bulkDelete({ all: true, confirm: 'DELETE' }, 'Last check: delete ALL orders now?')
+  }
+
   const setFilter = (k) => (e) => { setFilters({ ...filters, [k]: e.target.value }); setPage(1) }
 
   return (
     <>
-      <h1 className='font-baloo text-2xl md:text-3xl font-bold text-plum'>Orders</h1>
+      <div className='flex flex-wrap items-center justify-between gap-2'>
+        <h1 className='font-baloo text-2xl md:text-3xl font-bold text-plum'>Orders</h1>
+        <div className='flex gap-2'>
+          {checked.size > 0 && (
+            <button onClick={deleteSelected} className='px-4 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer'>
+              <i className='fa-solid fa-trash mr-1.5'></i>Delete selected ({checked.size})
+            </button>
+          )}
+          {data && data.total > 0 && (
+            <button onClick={deleteAll} className='px-4 py-2 rounded-full border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold cursor-pointer'>
+              Delete all orders
+            </button>
+          )}
+        </div>
+      </div>
+      {notice && <p className='mt-3 text-sm font-semibold text-green-700'>{notice}</p>}
       <div className='flex flex-wrap gap-2 mt-4'>
         <input value={filters.q} onChange={setFilter('q')} placeholder='Search order #, email or name' className={`${sel} flex-1 min-w-[200px]`} />
         <select value={filters.status} onChange={setFilter('status')} className={sel}><option value=''>All statuses</option>{ORDER_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
@@ -130,13 +193,14 @@ const OrdersAdmin = ({ call }) => {
 
       {data && data.orders.length > 0 && (
         <div className='mt-4 rounded-2xl bg-white shadow-[0px_4px_12px_rgba(0,0,0,0.06)] p-3 overflow-x-auto'>
-          <table className='w-full text-sm min-w-[620px]'>
+          <table className='w-full text-sm min-w-[660px]'>
             <thead>
-              <tr className='text-left text-xs text-gray-500'><th className='p-2 font-semibold'>Order</th><th className='font-semibold'>Customer</th><th className='font-semibold'>Total</th><th className='font-semibold'>Payment</th><th className='font-semibold'>Status</th><th className='font-semibold'>Date</th></tr>
+              <tr className='text-left text-xs text-gray-500'><th className='p-2 w-8'><input type='checkbox' checked={allChecked} onChange={togglePage} aria-label='Select all on this page' className='cursor-pointer' /></th><th className='p-2 font-semibold'>Order</th><th className='font-semibold'>Customer</th><th className='font-semibold'>Total</th><th className='font-semibold'>Payment</th><th className='font-semibold'>Status</th><th className='font-semibold'>Date</th></tr>
             </thead>
             <tbody>
               {data.orders.map((o) => (
                 <tr key={o._id} onClick={() => setSelected(o)} className='border-t border-gray-100 hover:bg-lilac/20 cursor-pointer'>
+                  <td className='p-2' onClick={(e) => e.stopPropagation()}><input type='checkbox' checked={checked.has(o._id)} onChange={() => toggle(o._id)} aria-label={`Select ${o.orderNumber}`} className='cursor-pointer' /></td>
                   <td className='p-2 font-semibold'>{o.orderNumber}</td>
                   <td>{o.shipping.fullName}</td>
                   <td className='font-bold'>{formatMoney(o.total, o.currency)}</td>

@@ -199,6 +199,44 @@ export const updatePaymentStatus = asyncHandler(async (req, res) => {
   res.json({ order })
 })
 
+// Put reserved stock back for orders that haven't shipped or been cancelled yet
+const releaseStock = (orders) =>
+  Promise.all(
+    orders
+      .filter((o) => ['Pending', 'Processing'].includes(o.status))
+      .flatMap((o) => o.items.map((i) => Product.updateOne({ _id: i.product }, { $inc: { stock: i.quantity } })))
+  )
+
+// DELETE /api/orders/:id   admin. Permanently removes one order.
+export const deleteOrder = asyncHandler(async (req, res) => {
+  const order = await Order.findById(req.params.id)
+  if (!order) throw new HttpError(404, 'Order not found')
+  await releaseStock([order])
+  await order.deleteOne()
+  res.json({ deleted: 1 })
+})
+
+// POST /api/orders/admin/bulk-delete   admin
+// body: { ids: [...] }  deletes those orders
+//    or { all: true, confirm: 'DELETE' }  deletes every order
+export const bulkDeleteOrders = asyncHandler(async (req, res) => {
+  const { ids, all, confirm } = req.body
+  let filter
+  if (all === true) {
+    if (confirm !== 'DELETE') throw new HttpError(400, 'Type DELETE to confirm deleting all orders')
+    filter = {}
+  } else if (Array.isArray(ids) && ids.length > 0) {
+    filter = { _id: { $in: ids } }
+  } else {
+    throw new HttpError(400, 'Provide ids, or all: true with confirm')
+  }
+
+  const orders = await Order.find(filter)
+  await releaseStock(orders)
+  const result = await Order.deleteMany({ _id: { $in: orders.map((o) => o._id) } })
+  res.json({ deleted: result.deletedCount })
+})
+
 // GET /api/orders/admin/stats   numbers for the admin dashboard
 export const getStats = asyncHandler(async (req, res) => {
   const since = new Date()

@@ -7,52 +7,65 @@ const transporter = env.smtp.host
       port: env.smtp.port,
       secure: env.smtp.port === 465,
       auth: env.smtp.user ? { user: env.smtp.user, pass: env.smtp.pass } : undefined,
-      // Fail fast so the Resend fallback kicks in when the host blocks SMTP
+      // Fail fast when the host blocks SMTP
       connectionTimeout: 8000,
       greetingTimeout: 8000,
       socketTimeout: 10000,
     })
   : null
 
-const sendViaResend = async (to, subject, text) => {
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${env.resendApiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ from: env.resendForm.from, to: [to], subject, text }),
-  })
-  if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`)
+// Parses "Name <email@x.com>" or a bare address into SendGrid's { email, name } shape
+const parseFrom = (from) => {
+  const m = String(from).match(/^\s*(.*?)\s*<([^>]+)>\s*$/)
+  return m && m[1] ? { email: m[2], name: m[1].replace(/^"|"$/g, '') } : { email: m ? m[2] : String(from).trim() }
 }
 
-// Never throws: a failed email must not break an order.
-// Order: SMTP -> (if it fails) Resend -> (if it fails) log the error.
+const sendViaSendGrid = async (to, subject, text) => {
+  const res = await fetch('https://api.sendgrid.com/v3/mail/send', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.sendgridApiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      personalizations: [{ to: [{ email: to }] }],
+      from: parseFrom(env.smtp.from),
+      subject,
+      content: [{ type: 'text/plain', value: text }],
+    }),
+  })
+  // SendGrid answers 202 Accepted with an empty body on success
+  if (!res.ok) throw new Error(`SendGrid ${res.status} (from: ${env.smtp.from}): ${await res.text()}`)
+}
+
+// Never throws: a failed email must not break an order. Resolves true if sent, false if not.
+// Order: SendGrid -> (if it fails or isn't set) SMTP -> (if it fails) log the error.
 const send = async (to, subject, text) => {
-  if (!transporter && !env.resendApiKey) {
+  if (!transporter && !env.sendgridApiKey) {
     console.log(`[email not configured] To: ${to} | ${subject}\n${text}\n`)
-    return
+    return false
+  }
+
+  if (env.sendgridApiKey) {
+    try {
+      await sendViaSendGrid(to, subject, text)
+      return true
+    } catch (err) {
+      console.error(`SendGrid email to ${to} failed: ${err.message}`)
+    }
   }
 
   if (transporter) {
     try {
       await transporter.sendMail({ from: env.smtp.from, to, subject, text })
-      return
+      return true
     } catch (err) {
       console.error(`SMTP email to ${to} failed: ${err.message}`)
     }
   }
 
-  if (env.resendApiKey) {
-    try {
-      await sendViaResend(to, subject, text)
-      return
-    } catch (err) {
-      console.error(`Resend email to ${to} failed: ${err.message}`)
-    }
-  }
-
   console.error(`Email to ${to} could not be sent: ${subject}`)
+  return false
 }
 
 const trackUrl = (order) => `${env.clientUrl}/track?order=${encodeURIComponent(order.orderNumber)}`
@@ -98,3 +111,6 @@ export const sendStatusUpdate = (order, note) =>
       .filter((line, i, arr) => line !== '' || arr[i - 1] !== '')
       .join('\n')
   )
+
+// Admin reply to a contact-form message. Resolves true if the email was sent.
+export const sendContactReply = (to, subject, text) => send(to, subject, text)
