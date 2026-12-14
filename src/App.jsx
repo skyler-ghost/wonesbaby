@@ -44,7 +44,7 @@ const App = () => {
 
   return (
     <PrivacyProvider>
-    <div className='bg-white text-gray-600 pb-16 md:pb-0'>
+    <div className='bg-white text-gray-600 pb-28 md:pb-0'>
       <TopBar />
       <Navbar />
       <div key={pathname} className='min-h-[70vh] page-in'>

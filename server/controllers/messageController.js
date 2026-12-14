@@ -90,7 +90,7 @@ export const replyToMessage = asyncHandler(async (req, res) => {
   ].join('\n')
 
   const sent = await sendContactReply(msg.email, subject, full)
-  if (!sent) throw new HttpError(502, 'The email could not be sent. Check your SendGrid settings and the server log.')
+  if (!sent) throw new HttpError(502, 'The email could not be sent. Check your EmailJS settings and the server log.')
 
   msg.replyText = text
   msg.repliedAt = new Date()
