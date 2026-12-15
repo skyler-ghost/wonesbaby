@@ -34,10 +34,14 @@ export const env = {
   // Unpaid online-payment orders are cancelled (and their stock released) after this many hours
   unpaidOrderHours: Number(process.env.UNPAID_ORDER_HOURS) || 24,
   // Email via EmailJS (optional; without it emails are only logged to the console)
+    // Email via EmailJS (optional; without it emails are only logged to the console)
   emailjs: {
     serviceId: process.env.EMAILJS_SERVICE_ID,
     templateId: process.env.EMAILJS_TEMPLATE_ID,
+    // Optional: EmailJS "Order Confirmation" template, used only for order confirmation emails
+    orderTemplateId: process.env.EMAILJS_ORDER_TEMPLATE_ID,
     publicKey: process.env.EMAILJS_PUBLIC_KEY,
     privateKey: process.env.EMAILJS_PRIVATE_KEY,
   },
 }
+
